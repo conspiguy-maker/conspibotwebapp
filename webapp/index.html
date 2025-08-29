@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5/dist/ethers.umd.min.js"></script>
+</head>
+<body>
+    <h1>ConspiWallet - Create or Tip $CGUY</h1>
+    <button onclick="createWallet()">Create Wallet</button>
+    <textarea id="mnemonic" placeholder="Import Mnemonic or Private Key" style="width:100%; height:50px"></textarea>
+    <input id="amount" placeholder="Amount (e.g., 100)">
+    <input id="recipient" placeholder="Recipient Address (e.g., 0x123...)">
+    <button onclick="sendTx()">Send Tip</button>
+    <p id="status"></p>
+    <script>
+    async function createWallet() {
+        const wallet = ethers.Wallet.createRandom();
+        document.getElementById('status').innerHTML = `Address: ${wallet.address}<br>Mnemonic: ${wallet.mnemonic.phrase}<br>Save this securely! The feds are watching... 😡`;
+    }
+    async function sendTx() {
+        const mnemonic = document.getElementById('mnemonic').value;
+        if (!mnemonic) return document.getElementById('status').innerHTML = 'Import mnemonic or private key first!';
+        let wallet;
+        if (mnemonic.startsWith('0x')) {
+            wallet = new ethers.Wallet(mnemonic);
+        } else {
+            wallet = ethers.Wallet.fromMnemonic(mnemonic);
+        }
+        const provider = new ethers.providers.JsonRpcProvider('https://mainnet.base.org');
+        wallet = wallet.connect(provider);
+        const cguyAddress = '0x205344efad0a46329b752fb6e33cb6f28d6db2f4';
+        const erc20Abi = ["function transfer(address to, uint256 value) public returns (bool)"];
+        const cguyContract = new ethers.Contract(cguyAddress, erc20Abi, wallet);
+        const amount = ethers.utils.parseEther(document.getElementById('amount').value);
+        const recipient = document.getElementById('recipient').value;
+        try {
+            const tx = await cguyContract.transfer(recipient, amount);
+            document.getElementById('status').innerHTML = 'Tx sent: ' + tx.hash + ' 😡 #CGUY';
+        } catch (e) {
+            document.getElementById('status').innerHTML = 'Tx failed: ' + e.message;
+        }
+    }
+    </script>
+</body>
+</html>
